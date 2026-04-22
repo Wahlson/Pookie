@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pookie — ICP Lead Finder</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #171a24;
+    --border: #262b3a;
+    --text: #e7e9ef;
+    --muted: #9aa3b2;
+    --accent: #6aa2ff;
+    --good: #3ccf91;
+    --warn: #f0b24b;
+    --bad: #e16a6a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    padding: 28px 32px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  main { padding: 24px 32px 64px; max-width: 1100px; margin: 0 auto; }
+  form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  form .full { grid-column: 1 / -1; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; }
+  label small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+  textarea, input[type=text] {
+    width: 100%;
+    background: #0b0d14;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font: inherit;
+    resize: vertical;
+  }
+  textarea { min-height: 90px; }
+  textarea#urls { min-height: 120px; font-family: "SF Mono", Menlo, monospace; font-size: 13px; }
+  button {
+    background: var(--accent);
+    color: #0b0d14;
+    border: 0;
+    border-radius: 6px;
+    padding: 10px 18px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:disabled { opacity: .6; cursor: progress; }
+  .actions { display: flex; align-items: center; gap: 12px; }
+  .status { color: var(--muted); font-size: 13px; }
+  .err { color: var(--bad); }
+
+  #results { margin-top: 28px; display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+  .card header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    gap: 16px;
+  }
+  .card .url { font-weight: 600; word-break: break-all; }
+  .score {
+    font-weight: 700;
+    font-size: 18px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #0b0d14;
+    border: 1px solid var(--border);
+  }
+  .score.good { color: var(--good); border-color: #1e5c43; }
+  .score.mid  { color: var(--warn); border-color: #6a5120; }
+  .score.low  { color: var(--bad);  border-color: #6a2c2c; }
+
+  .meta { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag {
+    background: #0b0d14;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .tag.kw  { color: #a8c5ff; border-color: #2a3d66; }
+  .tag.icp { color: #ffd89a; border-color: #5c4422; }
+
+  .snippet {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #0b0d14;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 13px;
+    font-style: italic;
+  }
+  h3 { margin: 16px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .empty { color: var(--muted); font-size: 13px; font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pookie — ICP Lead Finder</h1>
+  <p>Describe your product, give it a list of websites, get a fit score + decision-maker contacts.</p>
+</header>
+<main>
+  <form id="scan-form">
+    <div>
+      <label>Keywords <small>comma or newline separated</small></label>
+      <textarea id="keywords" name="keywords" placeholder="crm, pipeline management, sales automation"></textarea>
+    </div>
+    <div>
+      <label>Ideal customer profile <small>industry, size, geo, pain points…</small></label>
+      <textarea id="icp" name="icp" placeholder="B2B SaaS, 50-500 employees, North America, outbound sales team"></textarea>
+    </div>
+    <div class="full">
+      <label for="urls">Websites <small>one per line, up to 30</small></label>
+      <textarea id="urls" name="urls" placeholder="https://acme.com&#10;https://example.io"></textarea>
+    </div>
+    <div class="full actions">
+      <button type="submit" id="go">Scan websites</button>
+      <span class="status" id="status"></span>
+    </div>
+  </form>
+
+  <div id="results"></div>
+</main>
+
+<script>
+const form = document.getElementById("scan-form");
+const btn = document.getElementById("go");
+const statusEl = document.getElementById("status");
+const resultsEl = document.getElementById("results");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  resultsEl.innerHTML = "";
+  statusEl.textContent = "Scanning…";
+  statusEl.classList.remove("err");
+  btn.disabled = true;
+
+  const payload = {
+    keywords: document.getElementById("keywords").value,
+    icp: document.getElementById("icp").value,
+    urls: document.getElementById("urls").value,
+  };
+
+  try {
+    const res = await fetch("/scan", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Scan failed");
+    render(data.results);
+    statusEl.textContent = `Done — ${data.results.length} site${data.results.length === 1 ? "" : "s"}`;
+  } catch (err) {
+    statusEl.textContent = err.message;
+    statusEl.classList.add("err");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function scoreClass(s) {
+  if (s >= 70) return "good";
+  if (s >= 40) return "mid";
+  return "low";
+}
+
+function esc(s) {
+  return (s ?? "").toString()
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function contactLinks(p) {
+  const parts = [];
+  if (p.email) parts.push(`<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`);
+  if (p.phone) parts.push(`<a href="tel:${esc(p.phone.replace(/\s+/g,''))}">${esc(p.phone)}</a>`);
+  if (p.linkedin) parts.push(`<a href="${esc(p.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>`);
+  return parts.join(" · ") || '<span class="empty">—</span>';
+}
+
+function render(results) {
+  if (!results.length) {
+    resultsEl.innerHTML = '<div class="card empty">No results.</div>';
+    return;
+  }
+  resultsEl.innerHTML = results.map(r => {
+    if (r.error) {
+      return `<div class="card">
+        <header><div class="url">${esc(r.url)}</div><span class="score low">—</span></header>
+        <div class="meta err">Error: ${esc(r.error)}</div>
+      </div>`;
+    }
+    const tags =
+      r.matched_icp_terms.map(t => `<span class="tag icp">${esc(t)}</span>`).join("") +
+      r.matched_keywords.map(t => `<span class="tag kw">${esc(t)}</span>`).join("");
+
+    const dm = r.decision_makers || [];
+    const dmTable = dm.length ? `
+      <table>
+        <thead><tr><th>Name</th><th>Title</th><th>Contact</th></tr></thead>
+        <tbody>
+          ${dm.map(p => `<tr>
+            <td>${esc(p.name) || '<span class="empty">—</span>'}</td>
+            <td>${esc(p.title) || '<span class="empty">—</span>'}</td>
+            <td>${contactLinks(p)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>` : '<div class="empty">No decision makers detected on scanned pages.</div>';
+
+    const generalEmails = (r.general_emails || []).map(e => `<a href="mailto:${esc(e)}">${esc(e)}</a>`).join(", ");
+    const generalPhones = (r.general_phones || []).map(p => esc(p)).join(", ");
+    const generalBits = [];
+    if (generalEmails) generalBits.push(`<strong>Emails:</strong> ${generalEmails}`);
+    if (generalPhones) generalBits.push(`<strong>Phones:</strong> ${generalPhones}`);
+
+    return `<div class="card">
+      <header>
+        <div class="url"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a></div>
+        <span class="score ${scoreClass(r.score)}">${r.score}/100</span>
+      </header>
+      <div class="meta">Pages scanned: ${r.pages_scanned.length}</div>
+      ${tags ? `<div class="tags">${tags}</div>` : ""}
+      ${r.snippet ? `<div class="snippet">${esc(r.snippet)}</div>` : ""}
+      <h3>Decision makers</h3>
+      ${dmTable}
+      ${generalBits.length ? `<h3>Other contacts</h3><div class="meta">${generalBits.join(" &nbsp;·&nbsp; ")}</div>` : ""}
+    </div>`;
+  }).join("");
+}
+</script>
+</body>
+</html>
